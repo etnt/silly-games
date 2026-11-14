@@ -17,6 +17,7 @@
       --cyan: #3de3ff;
       --yellow: #ffe14d;
       --green: #5dff8a;
+      --amber: #ffa53d;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -147,6 +148,7 @@
 
     .card.cyan { --accent: var(--cyan); }
     .card.green { --accent: var(--green); }
+    .card.amber { --accent: var(--amber); }
 
     .card:hover {
       transform: translateY(-8px) rotate(-0.4deg);
@@ -392,6 +394,28 @@
           </div>
         </article>
 
+        <!-- Sheriff Showdown -->
+        <article class="card amber">
+          <div class="preview"><canvas data-preview="sheriff"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Western shooter · High score</span>
+            <h2>Sheriff Showdown</h2>
+            <p>
+              A browser-based Western shooting range. Villains and citizens step out of doorways
+              along the street, while townspeople stroll the boardwalks. Shoot the villains,
+              spare the citizens, and beat the high score.
+            </p>
+            <div class="controls">
+              <kbd>Mouse</kbd> aim and shoot
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/sheriff-showdown/" target="_blank" rel="noopener">
+                Play Sheriff Showdown <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- Placeholder for future games -->
         <article class="card soon">
           <div class="stamp">🕹️</div>
@@ -448,7 +472,7 @@
 
     // ---------- Little animated previews on each card ----------
     (function () {
-      const COLORS = { pink: '#ff3d9a', cyan: '#3de3ff', yellow: '#ffe14d', green: '#5dff8a' };
+      const COLORS = { pink: '#ff3d9a', cyan: '#3de3ff', yellow: '#ffe14d', green: '#5dff8a', amber: '#ffa53d' };
 
       function sizeCanvas(canvas) {
         const r = canvas.getBoundingClientRect();
@@ -596,6 +620,125 @@
         step();
       }
 
+      // Sheriff Showdown preview: a dusty street with doorways, villains and citizens
+      function sheriffPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        let { w, h } = sizeCanvas(canvas);
+        const horizon = h * 0.42;
+        const doors = [
+          { x: w * 0.14, villain: true },
+          { x: w * 0.38, villain: false },
+          { x: w * 0.62, villain: true },
+          { x: w * 0.86, villain: false },
+        ];
+        let tick = 0;
+        let pops = doors.map((d, i) => ({ up: 0, phase: i * 70, dur: 150 }));
+        let aim = { x: w / 2, y: h / 2 };
+        let flash = 0;
+
+        function drawFigure(x, baseY, color, scale) {
+          ctx.fillStyle = color;
+          ctx.shadowColor = color; ctx.shadowBlur = 6;
+          // hat
+          ctx.fillRect(x - 9 * scale, baseY - 34 * scale, 18 * scale, 3 * scale);
+          ctx.fillRect(x - 5 * scale, baseY - 42 * scale, 10 * scale, 9 * scale);
+          // head + body
+          ctx.beginPath(); ctx.arc(x, baseY - 28 * scale, 4 * scale, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(x - 6 * scale, baseY - 24 * scale, 12 * scale, 18 * scale);
+          ctx.shadowBlur = 0;
+        }
+
+        function step() {
+          tick++;
+          // doorway figures pop out and back in on a loop
+          pops = pops.map(p => {
+            const cycle = (tick + p.phase) % 240;
+            p.up = cycle < 150 ? Math.sin((cycle / 150) * Math.PI) : 0;
+            return p;
+          });
+          aim.x += (w * 0.5 + Math.sin(tick / 45) * w * 0.3 - aim.x) * 0.05;
+          aim.y += (h * 0.55 + Math.cos(tick / 60) * h * 0.12 - aim.y) * 0.05;
+          if (tick % 120 === 0) flash = 1;
+          flash = Math.max(0, flash - 0.08);
+
+          ctx.clearRect(0, 0, w, h);
+
+          // sky
+          const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+          sky.addColorStop(0, '#2a0f2e');
+          sky.addColorStop(1, '#ff7a3d');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, w, horizon);
+
+          // sun
+          ctx.fillStyle = '#ffe14d';
+          ctx.shadowColor = '#ffe14d'; ctx.shadowBlur = 30;
+          ctx.beginPath(); ctx.arc(w * 0.5, horizon - 6, 20, Math.PI, 0); ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // distant mesas
+          ctx.fillStyle = '#4a1d2a';
+          ctx.beginPath();
+          ctx.moveTo(0, horizon);
+          ctx.lineTo(w * 0.1, horizon - 18); ctx.lineTo(w * 0.22, horizon - 10);
+          ctx.lineTo(w * 0.34, horizon - 26); ctx.lineTo(w * 0.5, horizon - 8);
+          ctx.lineTo(w * 0.7, horizon - 22); ctx.lineTo(w * 0.84, horizon - 12);
+          ctx.lineTo(w, horizon - 24); ctx.lineTo(w, horizon); ctx.closePath(); ctx.fill();
+
+          // street
+          const street = ctx.createLinearGradient(0, horizon, 0, h);
+          street.addColorStop(0, '#8a4b2a');
+          street.addColorStop(1, '#3b1c12');
+          ctx.fillStyle = street;
+          ctx.fillRect(0, horizon, w, h - horizon);
+
+          // buildings with doorways
+          doors.forEach((d, i) => {
+            const bx = d.x - 26;
+            ctx.fillStyle = i % 2 ? '#5a2a1c' : '#6b3322';
+            ctx.fillRect(bx, horizon - 46, 52, 46);
+            ctx.fillStyle = '#2a0d07';
+            ctx.fillRect(d.x - 9, horizon - 22, 18, 22);
+            // figure rising out of the door
+            const p = pops[i];
+            if (p.up > 0.05) {
+              const rise = p.up * 22;
+              ctx.save();
+              ctx.beginPath(); ctx.rect(d.x - 12, 0, 24, horizon - 0); ctx.clip();
+              const color = d.villain ? '#ff3d5a' : '#5dff8a';
+              drawFigure(d.x, horizon + 0 - 22 + rise, color, 0.7);
+              ctx.restore();
+            }
+          });
+
+          // boardwalk foreground strip
+          ctx.fillStyle = '#c98a4b';
+          ctx.fillRect(0, h - 18, w, 18);
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          for (let x = 0; x < w; x += 16) ctx.fillRect(x, h - 18, 1, 18);
+
+          // crosshair
+          if (flash > 0) {
+            ctx.fillStyle = `rgba(255,255,255,${flash * 0.35})`;
+            ctx.fillRect(0, 0, w, h);
+          }
+          ctx.strokeStyle = '#fff';
+          ctx.shadowColor = '#fff'; ctx.shadowBlur = 6;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(aim.x, aim.y, 10, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(aim.x - 16, aim.y); ctx.lineTo(aim.x - 5, aim.y);
+          ctx.moveTo(aim.x + 5, aim.y); ctx.lineTo(aim.x + 16, aim.y);
+          ctx.moveTo(aim.x, aim.y - 16); ctx.lineTo(aim.x, aim.y - 5);
+          ctx.moveTo(aim.x, aim.y + 5); ctx.lineTo(aim.x, aim.y + 16);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       document.querySelectorAll('canvas[data-preview]').forEach(canvas => {
@@ -606,6 +749,7 @@
           io.disconnect();
           if (kind === 'breakout') breakoutPreview(canvas);
           if (kind === 'invaders') invadersPreview(canvas);
+          if (kind === 'sheriff') sheriffPreview(canvas);
         });
         if (!reduce) io.observe(canvas);
       });
