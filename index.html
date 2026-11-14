@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Silly Games</title>
+  <meta name="description" content="A collection of simple games I've made. Pick one and play in your browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0a0718;
+      --panel: rgba(255, 255, 255, 0.05);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --text: #f4f1ff;
+      --muted: #a9a3c7;
+      --pink: #ff3d9a;
+      --cyan: #3de3ff;
+      --yellow: #ffe14d;
+      --green: #5dff8a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Animated starfield background */
+    #stars {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+    }
+
+    /* Soft colour glows behind everything */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse 60% 50% at 10% 0%, rgba(255, 61, 154, 0.25), transparent 70%),
+        radial-gradient(ellipse 50% 60% at 95% 20%, rgba(61, 227, 255, 0.18), transparent 70%),
+        radial-gradient(ellipse 70% 60% at 50% 110%, rgba(93, 255, 138, 0.12), transparent 70%);
+      pointer-events: none;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero */
+    header {
+      text-align: center;
+      padding: 90px 0 60px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.8rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      border: 1px solid rgba(61, 227, 255, 0.4);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 26px;
+      background: rgba(61, 227, 255, 0.06);
+    }
+
+    h1 {
+      font-size: clamp(3.2rem, 11vw, 7rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 0.95;
+      background: linear-gradient(90deg, var(--pink), var(--yellow), var(--cyan), var(--pink));
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 8s linear infinite;
+      text-shadow: 0 0 40px rgba(255, 61, 154, 0.25);
+    }
+
+    @keyframes shimmer {
+      to { background-position: 300% 0; }
+    }
+
+    .tagline {
+      margin-top: 20px;
+      font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+      color: var(--muted);
+    }
+
+    /* Game grid */
+    main {
+      padding-bottom: 60px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.25em;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--panel-border), transparent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 28px;
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+      --accent: var(--pink);
+    }
+
+    .card.cyan { --accent: var(--cyan); }
+    .card.green { --accent: var(--green); }
+
+    .card:hover {
+      transform: translateY(-8px) rotate(-0.4deg);
+      border-color: var(--accent);
+      box-shadow: 0 20px 60px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+
+    .preview {
+      position: relative;
+      height: 200px;
+      background: #05030f;
+      overflow: hidden;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .preview canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .preview::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.03) 0 1px,
+        transparent 1px 3px
+      );
+      pointer-events: none;
+    }
+
+    .card-body {
+      padding: 26px 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .badge {
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bg);
+      background: var(--accent);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .card h2 {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--panel-border);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+
+    .play {
+      margin-top: auto;
+      padding-top: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      color: var(--bg);
+      background: var(--accent);
+      padding: 13px 26px;
+      border-radius: 14px;
+      box-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 55%, black);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(2px);
+      box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, black);
+    }
+
+    .btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 0 0 color-mix(in srgb, var(--accent) 55%, black);
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid var(--text);
+      outline-offset: 4px;
+    }
+
+    .btn .arrow {
+      transition: transform 0.2s ease;
+    }
+
+    .btn:hover .arrow {
+      transform: translateX(4px);
+    }
+
+    /* Coming soon placeholder */
+    .card.soon {
+      border-style: dashed;
+      background: transparent;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 380px;
+      padding: 30px;
+      color: var(--muted);
+    }
+
+    .card.soon:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: var(--panel-border);
+    }
+
+    .card.soon .stamp {
+      font-size: 3rem;
+      margin-bottom: 14px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      50% { transform: translateY(-8px); }
+    }
+
+    footer {
+      text-align: center;
+      padding: 30px 0 50px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--panel-border);
+    }
+
+    footer a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    footer a:hover { text-decoration: underline; }
+
+    .blink {
+      animation: blink 1.1s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      to { visibility: hidden; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 60px 0 40px; }
+      .card-body { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+
+  <div class="wrap">
+    <header>
+      <span class="eyebrow">Press start to play</span>
+      <h1>Silly Games</h1>
+      <p class="tagline">A little collection of simple games I've made. <span class="blink">_</span></p>
+    </header>
+
+    <main>
+      <div class="section-title">The Arcade</div>
+
+      <div class="grid">
+        <!-- Breakout -->
+        <article class="card">
+          <div class="preview"><canvas data-preview="breakout"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Arcade · 1976 classic</span>
+            <h2>Breakout</h2>
+            <p>
+              Bounce a ball off your paddle and smash through a wall of bricks.
+              Simple to learn, hard to put down. Clear every brick, keep the ball in play.
+            </p>
+            <div class="controls">
+              <kbd>←</kbd> <kbd>→</kbd> move &nbsp;·&nbsp; <kbd>Mouse</kbd> also works
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/breakout-game/" target="_blank" rel="noopener">
+                Play Breakout <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Space Invaders -->
+        <article class="card cyan">
+          <div class="preview"><canvas data-preview="invaders"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Shooter · 1978 classic</span>
+            <h2>Space Invaders</h2>
+            <p>
+              Defend Earth from rows of marching aliens that speed up as their numbers drop.
+              Shoot them down before they reach the bottom of the screen.
+            </p>
+            <div class="controls">
+              <kbd>←</kbd> <kbd>→</kbd> move &nbsp;·&nbsp; <kbd>Space</kbd> fire
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/space-invaders/" target="_blank" rel="noopener">
+                Play Space Invaders <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Placeholder for future games -->
+        <article class="card soon">
+          <div class="stamp">🕹️</div>
+          <h2>More coming soon</h2>
+          <p>New silly games are on the way. Check back later.</p>
+        </article>
+      </div>
+    </main>
+
+    <footer>
+      Made with too much coffee by <a href="https://github.com/etnt" target="_blank" rel="noopener">etnt</a>
+      · <a href="https://github.com/etnt/silly-games" target="_blank" rel="noopener">Source</a>
+    </footer>
+  </div>
+
+  <script>
+    // ---------- Starfield background ----------
+    (function () {
+      const canvas = document.getElementById('stars');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      let w, h, dpr;
+
+      function resize() {
+        dpr = window.devicePixelRatio || 1;
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.floor((w * h) / 6000);
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          z: Math.random() * 0.9 + 0.1,
+        }));
+      }
+
+      function frame() {
+        ctx.clearRect(0, 0, w, h);
+        for (const s of stars) {
+          s.y += s.z * 0.6;
+          if (s.y > h) { s.y = 0; s.x = Math.random() * w; }
+          ctx.fillStyle = `rgba(255,255,255,${0.2 + s.z * 0.6})`;
+          ctx.fillRect(s.x, s.y, s.z * 1.8, s.z * 1.8);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame();
+    })();
+
+    // ---------- Little animated previews on each card ----------
+    (function () {
+      const COLORS = { pink: '#ff3d9a', cyan: '#3de3ff', yellow: '#ffe14d', green: '#5dff8a' };
+
+      function sizeCanvas(canvas) {
+        const r = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = r.width * dpr;
+        canvas.height = r.height * dpr;
+        canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w: r.width, h: r.height };
+      }
+
+      // Breakout preview: ball, paddle and bricks bouncing around
+      function breakoutPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        let { w, h } = sizeCanvas(canvas);
+        const cols = 8, rows = 4;
+        const bh = 14;
+        const palette = [COLORS.pink, COLORS.yellow, COLORS.cyan, COLORS.green];
+        let bricks = [];
+        function reset() {
+          bricks = [];
+          const gap = 6;
+          const brickW = (w - 40 - gap * (cols - 1)) / cols;
+          for (let r = 0; r < rows; r++)
+            for (let c = 0; c < cols; c++)
+              bricks.push({ x: 20 + c * (brickW + gap), y: 22 + r * (bh + gap), w: brickW, h: bh, c: palette[r], alive: true });
+        }
+        reset();
+        let ball = { x: w * 0.3, y: h * 0.7, vx: 2.2, vy: -2.6 };
+        let paddleX = w * 0.4;
+        const paddleW = 70, paddleY = h - 16;
+        let t = 0;
+        function step() {
+          t += 0.02;
+          ball.x += ball.vx; ball.y += ball.vy;
+          if (ball.x < 6 || ball.x > w - 6) ball.vx *= -1;
+          if (ball.y < 6) ball.vy *= -1;
+          if (ball.y > paddleY - 6 && ball.x > paddleX && ball.x < paddleX + paddleW && ball.vy > 0) ball.vy *= -1;
+          for (const b of bricks) {
+            if (!b.alive) continue;
+            if (ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) {
+              b.alive = false; ball.vy *= -1; break;
+            }
+          }
+          if (ball.y > h + 10) { ball = { x: w * 0.5, y: h * 0.6, vx: 2.2, vy: -2.6 }; }
+          if (bricks.every(b => !b.alive)) reset();
+          paddleX = ball.x - paddleW / 2 + Math.sin(t) * 30;
+          paddleX = Math.max(0, Math.min(w - paddleW, paddleX));
+
+          ctx.clearRect(0, 0, w, h);
+          for (const b of bricks) {
+            if (!b.alive) continue;
+            ctx.fillStyle = b.c;
+            ctx.shadowColor = b.c; ctx.shadowBlur = 8;
+            ctx.fillRect(b.x, b.y, b.w, b.h);
+          }
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#fff';
+          ctx.shadowColor = '#fff'; ctx.shadowBlur = 12;
+          ctx.fillRect(paddleX, paddleY, paddleW, 8);
+          ctx.beginPath(); ctx.arc(ball.x, ball.y, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
+      // Space Invaders preview: marching aliens and firing ship
+      function invadersPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        let { w, h } = sizeCanvas(canvas);
+        const cols = 8, rows = 3;
+        let dir = 1, offset = 0, tick = 0;
+        let shots = [];
+        let bullets = [];
+        let shipX = w / 2;
+        let nextShot = 0;
+        function alienShape(x, y, phase, color) {
+          ctx.fillStyle = color;
+          ctx.shadowColor = color; ctx.shadowBlur = 8;
+          const s = 4;
+          // body
+          ctx.fillRect(x + 2 * s, y, 4 * s, 2 * s);
+          ctx.fillRect(x + s, y + 2 * s, 6 * s, 2 * s);
+          ctx.fillRect(x, y + 4 * s, 8 * s, 2 * s);
+          ctx.fillRect(x, y + 6 * s, 2 * s, 2 * s);
+          ctx.fillRect(x + 6 * s, y + 6 * s, 2 * s, 2 * s);
+          // eyes
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#05030f';
+          ctx.fillRect(x + 2 * s, y + 2 * s, s, s);
+          ctx.fillRect(x + 5 * s, y + 2 * s, s, s);
+          ctx.fillStyle = color;
+          if (phase) {
+            ctx.fillRect(x, y + 6 * s, 2 * s, 2 * s);
+          }
+          ctx.shadowBlur = 0;
+        }
+        function step() {
+          tick++;
+          if (tick % 40 === 0) {
+            offset += 14 * dir;
+            if (offset > 40 || offset < -40) dir *= -1;
+          }
+          shipX += Math.sin(tick / 60) * 1.6;
+          shipX = Math.max(30, Math.min(w - 30, shipX));
+          if (tick >= nextShot) {
+            bullets.push({ x: shipX, y: h - 30 });
+            nextShot = tick + 26;
+          }
+          bullets.forEach(b => b.y -= 5);
+          bullets = bullets.filter(b => b.y > 0);
+
+          ctx.clearRect(0, 0, w, h);
+          const phase = Math.floor(tick / 20) % 2;
+          const colors = [COLORS.green, COLORS.cyan, COLORS.pink];
+          for (let r = 0; r < rows; r++)
+            for (let c = 0; c < cols; c++) {
+              const x = 28 + c * 40 + offset * 0.5;
+              const y = 22 + r * 30;
+              alienShape(x, y, phase, colors[r]);
+            }
+          // shots from aliens
+          if (tick % 90 === 0) shots.push({ x: 28 + (Math.floor(Math.random() * cols)) * 40 + offset * 0.5 + 16, y: 60 });
+          shots.forEach(s => s.y += 3);
+          shots = shots.filter(s => s.y < h);
+          ctx.fillStyle = COLORS.yellow;
+          for (const s of shots) ctx.fillRect(s.x, s.y, 3, 10);
+
+          // player bullets
+          ctx.fillStyle = '#fff';
+          ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;
+          for (const b of bullets) ctx.fillRect(b.x - 1.5, b.y, 3, 12);
+          // ship
+          ctx.fillStyle = COLORS.cyan;
+          ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(shipX, h - 34);
+          ctx.lineTo(shipX - 16, h - 14);
+          ctx.lineTo(shipX + 16, h - 14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      document.querySelectorAll('canvas[data-preview]').forEach(canvas => {
+        const kind = canvas.dataset.preview;
+        // Start the animation only once the card is actually on screen
+        const io = new IntersectionObserver(entries => {
+          if (!entries[0].isIntersecting) return;
+          io.disconnect();
+          if (kind === 'breakout') breakoutPreview(canvas);
+          if (kind === 'invaders') invadersPreview(canvas);
+        });
+        if (!reduce) io.observe(canvas);
+      });
+    })();
+  </script>
+</body>
+</html>
