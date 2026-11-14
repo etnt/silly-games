@@ -1,6 +1,9 @@
 # Silly Games
 > A collection of simple games that I've made
 
+
+Have a look here: [https://etnt.github.io/silly-games/](https://etnt.github.io/silly-games/)
+
 ## Breakout
 
 Here is the classic Breakout which first occured back in... bla bla
