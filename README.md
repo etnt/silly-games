@@ -16,3 +16,9 @@ I remember playing this arcade game back in the 1970's. Its origin is from...bla
 
 Hava a go at it here: [Space Invaders](https://etnt.github.io/space-invaders/)
 
+
+## Sheriff Showdown
+
+A browser-based Western shooting range game. Villains and citizens step out of doorways along the street, while townspeople stroll the boardwalks. Shoot the villains, spare the citizens, and beat the high score.
+
+Have a go at it here: [Sheriff Showdown](https://etnt.github.io/sheriff-showdown/)
