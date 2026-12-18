@@ -22,3 +22,9 @@ Hava a go at it here: [Space Invaders](https://etnt.github.io/space-invaders/)
 A browser-based Western shooting range game. Villains and citizens step out of doorways along the street, while townspeople stroll the boardwalks. Shoot the villains, spare the citizens, and beat the high score.
 
 Have a go at it here: [Sheriff Showdown](https://etnt.github.io/sheriff-showdown/)
+
+## Asteroids
+
+A neon-styled Asteroids game with synthesized sound effects and a synthwave soundtrack. Fly with inertia, split asteroids, chain kills for score multipliers, collect shield shards, and watch for hostile saucers.
+
+Have a go at it here: [Asteroids](https://etnt.github.io/asteroids/)
