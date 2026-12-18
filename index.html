@@ -18,6 +18,7 @@
       --yellow: #ffe14d;
       --green: #5dff8a;
       --amber: #ffa53d;
+      --violet: #b388ff;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -149,6 +150,7 @@
     .card.cyan { --accent: var(--cyan); }
     .card.green { --accent: var(--green); }
     .card.amber { --accent: var(--amber); }
+    .card.violet { --accent: var(--violet); }
 
     .card:hover {
       transform: translateY(-8px) rotate(-0.4deg);
@@ -416,6 +418,29 @@
           </div>
         </article>
 
+        <!-- Asteroids: Neon Drift -->
+        <article class="card violet">
+          <div class="preview"><canvas data-preview="asteroids"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Arcade · Neon space shooter</span>
+            <h2>Asteroids: Neon Drift</h2>
+            <p>
+              Thread your ship through a collapsing asteroid field. Shatter rocks, chain kills
+              for bigger score multipliers, and grab shield shards while hostile saucers close in.
+              Lasers, explosions, and a synthwave soundtrack are synthesized live in the browser.
+            </p>
+            <div class="controls">
+              <span style="white-space: nowrap;"><kbd>W</kbd> <kbd>A</kbd> <kbd>D</kbd> fly &nbsp;·&nbsp; <kbd>Space</kbd> fire</span>
+              <span style="white-space: nowrap;"><kbd>Shift</kbd> warp</span>
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/asteroids/" target="_blank" rel="noopener">
+                Play Asteroids <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- Placeholder for future games -->
         <article class="card soon">
           <div class="stamp">🕹️</div>
@@ -472,7 +497,7 @@
 
     // ---------- Little animated previews on each card ----------
     (function () {
-      const COLORS = { pink: '#ff3d9a', cyan: '#3de3ff', yellow: '#ffe14d', green: '#5dff8a', amber: '#ffa53d' };
+      const COLORS = { pink: '#ff3d9a', cyan: '#3de3ff', yellow: '#ffe14d', green: '#5dff8a', amber: '#ffa53d', violet: '#b388ff' };
 
       function sizeCanvas(canvas) {
         const r = canvas.getBoundingClientRect();
@@ -739,6 +764,238 @@
         step();
       }
 
+      // Asteroids preview: neon ship weaving through rocks and blasting them apart
+      function asteroidsPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        let { w, h } = sizeCanvas(canvas);
+        const rockColors = [COLORS.cyan, COLORS.violet, COLORS.pink];
+        const stars = Array.from({ length: 44 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 0.6 + Math.random() * 1.2,
+          a: 0.3 + Math.random() * 0.5,
+          tw: Math.random() * Math.PI * 2,
+        }));
+        let rocks = [];
+        let bullets = [];
+        let particles = [];
+        let tick = 0;
+        let nextShot = 0;
+
+        function makeRock(x, y, size, color) {
+          const r = size === 3 ? 34 : size === 2 ? 23 : 14;
+          const points = [];
+          const n = 9 + Math.floor(Math.random() * 3);
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2;
+            const rr = r * (0.78 + Math.random() * 0.34);
+            points.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+          }
+          const dir = Math.random() * Math.PI * 2;
+          const speed = (size === 3 ? 0.26 : size === 2 ? 0.4 : 0.55) + Math.random() * 0.18;
+          return {
+            x, y, r, size, points, color,
+            vx: Math.cos(dir) * speed,
+            vy: Math.abs(Math.sin(dir)) * speed + 0.08,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.025,
+          };
+        }
+
+        function spawnRock() {
+          const size = Math.random() < 0.55 ? 2 : 1;
+          const color = rockColors[Math.floor(Math.random() * rockColors.length)];
+          if (Math.random() < 0.75) return makeRock(30 + Math.random() * (w - 60), -38, size, color);
+          return makeRock(w + 38, 24 + Math.random() * h * 0.36, size, color);
+        }
+
+        function resetRocks() {
+          rocks = [
+            makeRock(w * 0.2, 48, 2, COLORS.cyan),
+            makeRock(w * 0.55, 38, 3, COLORS.violet),
+            makeRock(w * 0.82, 68, 1, COLORS.pink),
+          ];
+        }
+        resetRocks();
+
+        function burst(x, y, color, size) {
+          const count = size === 3 ? 30 : size === 2 ? 20 : 12;
+          for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = (0.5 + Math.random() * 2.3) * (size === 3 ? 1.2 : 1);
+            particles.push({
+              x, y,
+              vx: Math.cos(a) * sp,
+              vy: Math.sin(a) * sp,
+              life: 16 + Math.random() * 24,
+              max: 40,
+              color: Math.random() < 0.25 ? '#ffffff' : color,
+            });
+          }
+        }
+
+        function step() {
+          tick++;
+          const shipX = w * 0.5 + Math.sin(tick / 95) * w * 0.16;
+          const shipY = h - 34 + Math.cos(tick / 70) * 3;
+
+          // Aim at the nearest rock above the ship, but keep firing when all rocks drift low.
+          let target = null;
+          let best = Infinity;
+          let above = null;
+          let bestAbove = Infinity;
+          for (const r of rocks) {
+            const d = Math.hypot(r.x - shipX, r.y - shipY);
+            if (d < best) { best = d; target = r; }
+            if (r.y < shipY - 46 && d < bestAbove) { bestAbove = d; above = r; }
+          }
+          if (above) target = above;
+          const aim = target ? Math.atan2(target.y - shipY, target.x - shipX) : -Math.PI / 2;
+          if (target && tick >= nextShot) {
+            const speed = 5.2;
+            bullets.push({
+              x: shipX + Math.cos(aim) * 15,
+              y: shipY + Math.sin(aim) * 15,
+              vx: Math.cos(aim) * speed,
+              vy: Math.sin(aim) * speed,
+              life: 90,
+            });
+            nextShot = tick + 32;
+          }
+
+          for (const r of rocks) {
+            r.x += r.vx; r.y += r.vy; r.angle += r.spin;
+            if (r.x < -r.r - 8) r.x = w + r.r + 8;
+            if (r.x > w + r.r + 8) r.x = -r.r - 8;
+            if (r.y < -r.r - 8) r.y = h + r.r + 8;
+            if (r.y > h + r.r + 8) r.y = -r.r - 8;
+          }
+          while (rocks.length < 4) rocks.push(spawnRock());
+
+          for (let i = bullets.length - 1; i >= 0; i--) {
+            const b = bullets[i];
+            b.x += b.vx; b.y += b.vy; b.life--;
+            if (b.life <= 0 || b.x < -10 || b.x > w + 10 || b.y < -10 || b.y > h + 10) {
+              bullets.splice(i, 1);
+              continue;
+            }
+            for (let j = rocks.length - 1; j >= 0; j--) {
+              const r = rocks[j];
+              if (Math.hypot(b.x - r.x, b.y - r.y) > r.r * 0.9) continue;
+              bullets.splice(i, 1);
+              rocks.splice(j, 1);
+              burst(r.x, r.y, r.color, r.size);
+              if (r.size > 1) {
+                for (const side of [-1, 1]) {
+                  const child = makeRock(r.x + side * 7, r.y, r.size - 1, rockColors[Math.floor(Math.random() * rockColors.length)]);
+                  child.vx += side * 0.3;
+                  child.vy = Math.max(0.16, child.vy);
+                  rocks.push(child);
+                }
+              }
+              break;
+            }
+          }
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx; p.y += p.vy;
+            p.vx *= 0.97; p.vy *= 0.97; p.life--;
+            if (p.life <= 0) particles.splice(i, 1);
+          }
+
+          // Draw the preview frame.
+          ctx.clearRect(0, 0, w, h);
+          const bg = ctx.createRadialGradient(w * 0.5, h * 0.38, 8, w * 0.5, h * 0.5, w * 0.72);
+          bg.addColorStop(0, '#17113d');
+          bg.addColorStop(1, '#05030f');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          for (const s of stars) {
+            ctx.globalAlpha = s.a + Math.sin(tick / 22 + s.tw) * 0.22;
+            ctx.fillStyle = s.tw > 3.2 ? '#b9c8ff' : '#f4f1ff';
+            ctx.fillRect(s.x, s.y, s.r, s.r);
+          }
+          ctx.globalAlpha = 1;
+
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          for (const r of rocks) {
+            ctx.save();
+            ctx.translate(r.x, r.y);
+            ctx.rotate(r.angle);
+            ctx.beginPath();
+            r.points.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(8, 12, 30, 0.72)';
+            ctx.fill();
+            ctx.strokeStyle = r.color;
+            ctx.shadowColor = r.color; ctx.shadowBlur = 12;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.globalCompositeOperation = 'lighter';
+          for (const b of bullets) {
+            ctx.strokeStyle = '#a5f3fc';
+            ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 10;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y);
+            ctx.lineTo(b.x - b.vx * 2.2, b.y - b.vy * 2.2);
+            ctx.stroke();
+          }
+          for (const p of particles) {
+            ctx.globalAlpha = Math.max(0, p.life / p.max);
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.vx * 1.8, p.y - p.vy * 1.8);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+          ctx.shadowBlur = 0;
+
+          ctx.save();
+          ctx.translate(shipX, shipY);
+          ctx.rotate(aim + Math.PI / 2);
+          ctx.fillStyle = 'rgba(255, 194, 77, 0.9)';
+          ctx.shadowColor = COLORS.amber; ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(-4.5, 10);
+          ctx.lineTo(0, 18 + Math.random() * 5);
+          ctx.lineTo(4.5, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.shadowColor = COLORS.cyan; ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.moveTo(0, -15);
+          ctx.lineTo(-10, 10);
+          ctx.lineTo(0, 5);
+          ctx.lineTo(10, 10);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(10, 36, 56, 0.85)';
+          ctx.fill();
+          ctx.strokeStyle = COLORS.cyan;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+          ctx.shadowBlur = 0;
+          ctx.globalCompositeOperation = 'source-over';
+
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       document.querySelectorAll('canvas[data-preview]').forEach(canvas => {
@@ -750,6 +1007,7 @@
           if (kind === 'breakout') breakoutPreview(canvas);
           if (kind === 'invaders') invadersPreview(canvas);
           if (kind === 'sheriff') sheriffPreview(canvas);
+          if (kind === 'asteroids') asteroidsPreview(canvas);
         });
         if (!reduce) io.observe(canvas);
       });
