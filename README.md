@@ -28,3 +28,9 @@ Have a go at it here: [Sheriff Showdown](https://etnt.github.io/sheriff-showdown
 A neon-styled Asteroids game with synthesized sound effects and a synthwave soundtrack. Fly with inertia, split asteroids, chain kills for score multipliers, collect shield shards, and watch for hostile saucers.
 
 Have a go at it here: [Asteroids](https://etnt.github.io/asteroids/)
+
+## HOPWAVE
+
+A neon pyramid-hopping arcade game. Repaint each block by landing on it, dodge Coily and the volt orbs, and ride the drifting flux pads to clear each level.
+
+Have a go at it here: [HOPWAVE](https://etnt.github.io/hopwave/)
