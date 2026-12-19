@@ -464,6 +464,28 @@
           </div>
         </article>
 
+        <!-- Neon Maze -->
+        <article class="card gold">
+          <div class="preview"><canvas data-preview="neon-maze"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Maze chase · Neon arcade</span>
+            <h2>Neon Maze</h2>
+            <p>
+              Eat every pellet while four ghosts hunt you with different chase patterns.
+              Grab a power pellet to turn the tables, eat ghosts, and chase a new high score.
+            </p>
+            <div class="controls">
+              <span style="white-space: nowrap;"><kbd>WASD</kbd> or <kbd>Arrows</kbd> move</span>
+              <span style="white-space: nowrap;"><kbd>P</kbd> pause &nbsp;·&nbsp; <kbd>M</kbd> sound</span>
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/neon-maze/" target="_blank" rel="noopener">
+                Play Neon Maze <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- Placeholder for future games -->
         <article class="card soon">
           <div class="stamp">🕹️</div>
@@ -1226,6 +1248,150 @@
         step();
       }
 
+      // Neon Maze preview: a glowing maze with a player and four trailing ghosts
+      function neonMazePreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        const { w, h } = sizeCanvas(canvas);
+        const map = [
+          '###############',
+          '#.............#',
+          '#.##.#####.##.#',
+          '#.............#',
+          '#.##.#####.##.#',
+          '#.............#',
+          '###############',
+        ];
+        const size = Math.min((w - 32) / 15, (h - 24) / 7);
+        const ox = (w - size * 15) / 2;
+        const oy = (h - size * 7) / 2;
+        const center = (x, y) => ({ x: ox + (x + 0.5) * size, y: oy + (y + 0.5) * size });
+        const routeTiles = [[1, 5], [13, 5], [13, 1], [1, 1], [1, 5]];
+        const route = routeTiles.map(([x, y]) => center(x, y));
+        const lengths = route.slice(1).map((p, i) => Math.hypot(p.x - route[i].x, p.y - route[i].y));
+        const total = lengths.reduce((sum, length) => sum + length, 0);
+        const ghostColors = ['#ff4d5e', '#ff8fc7', '#42e8ff', '#ffad42'];
+        let tick = 0;
+
+        function pointAt(distance) {
+          let d = (distance % total + total) % total;
+          for (let i = 0; i < lengths.length; i++) {
+            if (d <= lengths[i]) {
+              const a = route[i], b = route[i + 1];
+              const t = d / lengths[i];
+              return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t,
+                angle: Math.atan2(b.y - a.y, b.x - a.x) };
+            }
+            d -= lengths[i];
+          }
+          return { ...route[0], angle: 0 };
+        }
+
+        function drawGhost(x, y, color, angle, scared) {
+          const r = size * 0.32;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.fillStyle = scared ? '#3155c6' : color;
+          ctx.shadowColor = scared ? '#597cff' : color;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.moveTo(-r, r * 0.85);
+          ctx.lineTo(-r, 0);
+          ctx.arc(0, 0, r, Math.PI, 0);
+          ctx.lineTo(r, r * 0.85);
+          ctx.lineTo(r * 0.5, r * 0.5);
+          ctx.lineTo(0, r * 0.85);
+          ctx.lineTo(-r * 0.5, r * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          if (!scared) {
+            const lookX = Math.cos(angle) * r * 0.12;
+            const lookY = Math.sin(angle) * r * 0.12;
+            for (const side of [-1, 1]) {
+              ctx.fillStyle = '#fff';
+              ctx.beginPath(); ctx.arc(side * r * 0.38, -r * 0.12, r * 0.22, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#18234a';
+              ctx.beginPath(); ctx.arc(side * r * 0.38 + lookX, -r * 0.12 + lookY, r * 0.1, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+
+        function step() {
+          tick++;
+          const powered = Math.floor(tick / 180) % 4 === 3;
+          const bg = ctx.createRadialGradient(w / 2, h / 2, 5, w / 2, h / 2, w * 0.65);
+          bg.addColorStop(0, powered ? '#11133d' : '#0a1024');
+          bg.addColorStop(1, '#030611');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = '#080d20';
+          for (let y = 0; y < map.length; y++) {
+            for (let x = 0; x < 15; x++) {
+              if (map[y][x] === '#') ctx.fillRect(ox + x * size, oy + y * size, size, size);
+            }
+          }
+          ctx.beginPath();
+          for (let y = 0; y < map.length; y++) {
+            for (let x = 0; x < 15; x++) {
+              if (map[y][x] !== '#') continue;
+              const px = ox + x * size, py = oy + y * size;
+              const at = (xx, yy) => map[yy] && map[yy][xx] ? map[yy][xx] : '#';
+              if (at(x, y - 1) !== '#') { ctx.moveTo(px, py); ctx.lineTo(px + size, py); }
+              if (at(x + 1, y) !== '#') { ctx.moveTo(px + size, py); ctx.lineTo(px + size, py + size); }
+              if (at(x, y + 1) !== '#') { ctx.moveTo(px, py + size); ctx.lineTo(px + size, py + size); }
+              if (at(x - 1, y) !== '#') { ctx.moveTo(px, py); ctx.lineTo(px, py + size); }
+            }
+          }
+          ctx.strokeStyle = powered ? '#694dff' : '#3155d9';
+          ctx.lineWidth = Math.max(1.5, size * 0.08);
+          ctx.shadowColor = powered ? '#694dff' : '#284dff';
+          ctx.shadowBlur = 7;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          for (let y = 1; y < 6; y++) {
+            for (let x = 1; x < 14; x++) {
+              if (map[y][x] !== '.') continue;
+              const p = center(x, y);
+              const power = (x === 1 || x === 13) && (y === 1 || y === 5);
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, power ? size * 0.12 + Math.sin(tick * 0.08) * 0.5 : Math.max(1, size * 0.045), 0, Math.PI * 2);
+              ctx.fillStyle = power ? '#fff1c7' : '#ffdfac';
+              ctx.shadowColor = '#ffd78a';
+              ctx.shadowBlur = power ? 9 : 3;
+              ctx.fill();
+            }
+          }
+          ctx.shadowBlur = 0;
+
+          const playerDistance = tick * 0.72;
+          for (let i = 3; i >= 0; i--) {
+            const p = pointAt(playerDistance - (i + 1) * size * 1.25);
+            drawGhost(p.x, p.y, ghostColors[i], p.angle, powered);
+          }
+          const p = pointAt(playerDistance);
+          const r = size * 0.34;
+          const mouth = 0.12 + Math.abs(Math.sin(tick * 0.18)) * 0.25;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, r, mouth, Math.PI * 2 - mouth);
+          ctx.closePath();
+          ctx.fillStyle = '#ffe66d';
+          ctx.shadowColor = '#ffd84d';
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.restore();
+          ctx.shadowBlur = 0;
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       document.querySelectorAll('canvas[data-preview]').forEach(canvas => {
@@ -1239,6 +1405,7 @@
           if (kind === 'sheriff') sheriffPreview(canvas);
           if (kind === 'asteroids') asteroidsPreview(canvas);
           if (kind === 'hopwave') hopwavePreview(canvas);
+          if (kind === 'neon-maze') neonMazePreview(canvas);
         });
         if (!reduce) io.observe(canvas);
       });

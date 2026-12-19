@@ -34,3 +34,9 @@ Have a go at it here: [Asteroids](https://etnt.github.io/asteroids/)
 A neon pyramid-hopping arcade game. Repaint each block by landing on it, dodge Coily and the volt orbs, and ride the drifting flux pads to clear each level.
 
 Have a go at it here: [HOPWAVE](https://etnt.github.io/hopwave/)
+
+## Neon Maze
+
+A neon maze chase game with four ghosts that use different chase patterns. Eat every pellet, avoid the ghosts, and use power pellets to turn the hunt around.
+
+Have a go at it here: [Neon Maze](https://etnt.github.io/neon-maze/)
