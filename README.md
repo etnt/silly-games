@@ -40,3 +40,9 @@ Have a go at it here: [HOPWAVE](https://etnt.github.io/hopwave/)
 A neon maze chase game with four ghosts that use different chase patterns. Eat every pellet, avoid the ghosts, and use power pellets to turn the hunt around.
 
 Have a go at it here: [Neon Maze](https://etnt.github.io/neon-maze/)
+
+## Deep Delve
+
+A neon digging arcade game with changing soil layouts, inflatable enemies, and falling rocks. Dig tunnels, pump enemies, or drop rocks to clear each level.
+
+Have a go at it here: [Deep Delve](https://etnt.github.io/deep-delve/)
