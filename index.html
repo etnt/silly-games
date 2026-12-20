@@ -508,6 +508,29 @@
           </div>
         </article>
 
+        <!-- Kvarn: Nine Men's Morris -->
+        <article class="card amber">
+          <div class="preview"><canvas data-preview="kvarn"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Strategy · Ancient classic</span>
+            <h2>Kvarn</h2>
+            <p>
+              Play Nine Men's Morris against a thoughtful computer opponent.
+              Place your pieces, form mills, capture your rival's men, and outmaneuver
+              the engine at three difficulty levels.
+            </p>
+            <div class="controls">
+              <span style="white-space: nowrap;"><kbd>Mouse</kbd> to play</span>
+              <span style="white-space: nowrap;"><kbd>Tab</kbd> + <kbd>Enter</kbd> keyboard controls</span>
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/nine-mens-morris/" target="_blank" rel="noopener">
+                Play Kvarn <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- Placeholder for future games -->
         <article class="card soon">
           <div class="stamp">🕹️</div>
@@ -1644,6 +1667,115 @@
         step();
       }
 
+      // Kvarn preview: a piece completes a mill and captures an opposing man
+      function kvarnPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        const { w, h } = sizeCanvas(canvas);
+        const cx = w / 2, cy = h / 2 + 2;
+        const outer = Math.min(w * 0.62, h * 0.78);
+        const half = outer / 2;
+        const ring = [1, 0.625, 0.25];
+        const corners = [[-1,-1], [0,-1], [1,-1], [1,0], [1,1], [0,1], [-1,1], [-1,0]];
+        const points = ring.flatMap(scale => corners.map(([x, y]) => ({
+          x: cx + x * half * scale,
+          y: cy + y * half * scale
+        })));
+        let tick = 0;
+
+        function drawPiece(point, player, scale = 1, alpha = 1) {
+          const p = typeof point === 'number' ? points[point] : point;
+          const r = Math.max(4, outer * 0.047) * scale;
+          if (r <= 0 || alpha <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.shadowColor = player === 1 ? 'rgba(255,225,77,.55)' : 'rgba(255,165,61,.55)';
+          ctx.shadowBlur = 9;
+          const gradient = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.1, p.x, p.y, r);
+          if (player === 1) {
+            gradient.addColorStop(0, '#fff7e8');
+            gradient.addColorStop(0.55, '#d9c8a7');
+            gradient.addColorStop(1, '#8d7a5e');
+          } else {
+            gradient.addColorStop(0, '#edb08b');
+            gradient.addColorStop(0.55, '#bd6d4c');
+            gradient.addColorStop(1, '#6d3525');
+          }
+          ctx.fillStyle = gradient;
+          ctx.beginPath(); ctx.arc(p.x, p.y + 1.5, r, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = player === 1 ? 'rgba(255,247,232,.65)' : 'rgba(237,176,139,.6)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(p.x, p.y + 1.5, r * 0.65, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+
+        function step() {
+          tick++;
+          const cycle = tick % 300;
+          const fade = cycle > 260 ? 1 - (cycle - 260) / 40 : 1;
+          const bg = ctx.createRadialGradient(cx, cy, 5, cx, cy, w * 0.65);
+          bg.addColorStop(0, '#21190f');
+          bg.addColorStop(1, '#05030f');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 205, 112, .48)';
+          ctx.lineWidth = 1.2;
+          ctx.shadowColor = COLORS.amber;
+          ctx.shadowBlur = 4;
+          ring.forEach(scale => {
+            const side = half * scale;
+            ctx.strokeRect(cx - side, cy - side, side * 2, side * 2);
+          });
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - half); ctx.lineTo(cx, cy - half * 0.25);
+          ctx.moveTo(cx + half, cy); ctx.lineTo(cx + half * 0.25, cy);
+          ctx.moveTo(cx, cy + half); ctx.lineTo(cx, cy + half * 0.25);
+          ctx.moveTo(cx - half, cy); ctx.lineTo(cx - half * 0.25, cy);
+          ctx.stroke();
+          ctx.restore();
+
+          points.forEach(p => {
+            ctx.fillStyle = '#0b0810';
+            ctx.strokeStyle = 'rgba(255, 225, 170, .65)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+
+          if (cycle >= 90 && cycle < 260) {
+            const pulse = 0.65 + Math.sin(tick * 0.08) * 0.2;
+            ctx.save();
+            ctx.globalAlpha = pulse * fade;
+            ctx.strokeStyle = COLORS.yellow;
+            ctx.lineWidth = 3;
+            ctx.shadowColor = COLORS.yellow;
+            ctx.shadowBlur = 12;
+            ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); ctx.lineTo(points[2].x, points[2].y); ctx.stroke();
+            ctx.restore();
+          }
+
+          [0, 1, 8, 16].forEach(point => drawPiece(point, 1, 1, fade));
+          [4, 9, 10].forEach(point => drawPiece(point, 2, 1, fade));
+          if (cycle < 140 || cycle >= 260) drawPiece(3, 2, 1, fade);
+          else if (cycle < 180) {
+            const capture = (cycle - 140) / 40;
+            drawPiece(3, 2, 1 - capture, (1 - capture) * fade);
+          }
+
+          if (cycle >= 35 && cycle < 90) {
+            const t = (cycle - 35) / 55;
+            const eased = 1 - Math.pow(1 - t, 3);
+            drawPiece({ x: points[2].x, y: -15 + (points[2].y + 15) * eased }, 1, 0.7 + eased * 0.3, fade);
+          } else if (cycle >= 90 && cycle < 260) {
+            drawPiece(2, 1, 1, fade);
+          }
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       document.querySelectorAll('canvas[data-preview]').forEach(canvas => {
@@ -1659,6 +1791,7 @@
           if (kind === 'hopwave') hopwavePreview(canvas);
           if (kind === 'neon-maze') neonMazePreview(canvas);
           if (kind === 'deep-delve') deepDelvePreview(canvas);
+          if (kind === 'kvarn') kvarnPreview(canvas);
         });
         if (!reduce) io.observe(canvas);
       });

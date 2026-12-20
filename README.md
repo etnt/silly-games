@@ -46,3 +46,9 @@ Have a go at it here: [Neon Maze](https://etnt.github.io/neon-maze/)
 A neon digging arcade game with changing soil layouts, inflatable enemies, and falling rocks. Dig tunnels, pump enemies, or drop rocks to clear each level.
 
 Have a go at it here: [Deep Delve](https://etnt.github.io/deep-delve/)
+
+## Kvarn — Nine Men's Morris
+
+The ancient strategy game of alignment and captures. Place your nine pieces, form mills, and outmaneuver a Rust and WebAssembly computer engine with three difficulty levels. Features an animated board, subtle synthesized sound, and keyboard controls.
+
+Have a go at it here: [Kvarn](https://etnt.github.io/nine-mens-morris/)
