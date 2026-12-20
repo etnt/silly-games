@@ -58,3 +58,9 @@ Have a go at it here: [Kvarn](https://etnt.github.io/nine-mens-morris/)
 Move pieces in straight lines and capture rivals by trapping them between two of your pieces. Play classic or Dai setups against a computer opponent with three difficulty levels.
 
 Have a go at it here: [Hasami Shogi](https://etnt.github.io/hasami)
+
+## Tablut
+
+Tablut is an ancient Nordic strategy game on a 9 × 9 board. Choose the Defenders or Attackers. Play against a computer opponent with three difficulty levels. The game includes a responsive board, subtle sound effects, and keyboard controls.
+
+Play here: [Tablut](https://etnt.github.io/tablut)

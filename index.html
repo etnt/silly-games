@@ -553,6 +553,29 @@
           </div>
         </article>
 
+        <!-- Tablut -->
+        <article class="card gold">
+          <div class="preview"><canvas data-preview="tablut"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Strategy · Nordic classic</span>
+            <h2>Tablut</h2>
+            <p>
+              Enter the king's table and play the ancient Nordic game of Tablut.
+              Choose the Defenders or Attackers, then outmaneuver a Rust and WebAssembly
+              computer opponent at three difficulty levels.
+            </p>
+            <div class="controls">
+              <span style="white-space: nowrap;"><kbd>Mouse</kbd> to play</span>
+              <span style="white-space: nowrap;"><kbd>Tab</kbd> + <kbd>Enter</kbd> keyboard controls</span>
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/tablut" target="_blank" rel="noopener">
+                Play Tablut <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- Placeholder for future games -->
         <article class="card soon">
           <div class="stamp">🕹️</div>
@@ -1902,6 +1925,124 @@
         step();
       }
 
+      // Tablut preview: a rook move across the king's table
+      function tablutPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        const { w, h } = sizeCanvas(canvas);
+        const size = Math.min((w - 36) / 9, (h - 24) / 9);
+        const ox = (w - size * 9) / 2;
+        const oy = (h - size * 9) / 2;
+        const center = (col, row) => ({ x: ox + (col + 0.5) * size, y: oy + (row + 0.5) * size });
+        const attackers = [[3,0], [4,0], [5,0], [4,1], [0,3], [0,4], [1,4], [0,5], [8,3], [8,4], [7,4], [8,5], [4,7], [3,8], [4,8], [5,8]];
+        const defenders = [[4,2], [4,3], [4,5], [4,6], [2,4], [3,4], [5,4], [6,4]];
+        let tick = 0;
+
+        function drawPiece(col, row, player, alpha = 1, scale = 1) {
+          if (alpha <= 0) return;
+          const p = center(col, row);
+          const r = size * 0.34 * scale;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.shadowColor = player === 1 ? 'rgba(255,165,61,.5)' : 'rgba(255,225,77,.45)';
+          ctx.shadowBlur = 7;
+          const gradient = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+          if (player === 1) {
+            gradient.addColorStop(0, '#526b6c');
+            gradient.addColorStop(1, '#172b30');
+          } else if (player === 2) {
+            gradient.addColorStop(0, '#fff8e8');
+            gradient.addColorStop(1, '#b9a987');
+          } else {
+            gradient.addColorStop(0, '#ffe7a0');
+            gradient.addColorStop(1, '#a96f24');
+          }
+          ctx.fillStyle = gradient;
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = player === 1 ? '#d99a61' : '#ffe14d';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.strokeStyle = player === 1 ? '#a7b8b1' : '#76918a';
+          ctx.beginPath();
+          if (player === 3) {
+            ctx.moveTo(-r * 0.65, -r * 0.2);
+            ctx.lineTo(-r * 0.35, r * 0.05);
+            ctx.lineTo(0, -r * 0.65);
+            ctx.lineTo(r * 0.35, r * 0.05);
+            ctx.lineTo(r * 0.65, -r * 0.2);
+            ctx.lineTo(r * 0.45, r * 0.55);
+            ctx.lineTo(-r * 0.45, r * 0.55);
+            ctx.closePath();
+          } else {
+            ctx.moveTo(0, -r * 0.62); ctx.lineTo(r * 0.62, 0);
+            ctx.lineTo(0, r * 0.62); ctx.lineTo(-r * 0.62, 0); ctx.closePath();
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function step() {
+          tick++;
+          const cycle = tick % 300;
+          const fade = cycle > 260 ? 1 - (cycle - 260) / 40 : 1;
+          const move = cycle < 20 ? 0 : Math.min(1, (cycle - 20) / 70);
+          const eased = 1 - Math.pow(1 - move, 3);
+          const bg = ctx.createRadialGradient(w / 2, h / 2, 5, w / 2, h / 2, w * 0.65);
+          bg.addColorStop(0, '#2b2116');
+          bg.addColorStop(1, '#05030f');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(255,225,77,.25)';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = '#b98f5d';
+          ctx.fillRect(ox - 3, oy - 3, size * 9 + 6, size * 9 + 6);
+          ctx.restore();
+          for (let row = 0; row < 9; row++) {
+            for (let col = 0; col < 9; col++) {
+              ctx.fillStyle = (row + col) % 2 ? '#c59d6b' : '#ceaa78';
+              ctx.fillRect(ox + col * size, oy + row * size, size, size);
+            }
+          }
+          ctx.strokeStyle = 'rgba(48,31,18,.5)';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          for (let i = 0; i <= 9; i++) {
+            ctx.moveTo(ox + i * size, oy); ctx.lineTo(ox + i * size, oy + 9 * size);
+            ctx.moveTo(ox, oy + i * size); ctx.lineTo(ox + 9 * size, oy + i * size);
+          }
+          ctx.stroke();
+
+          const throne = center(4, 4);
+          ctx.fillStyle = 'rgba(91,61,25,.35)';
+          ctx.font = `${size * 0.55}px Georgia`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('ᛟ', throne.x, throne.y);
+          if (cycle >= 20 && cycle < 150) {
+            const from = center(3, 0), to = center(3, 3);
+            ctx.save();
+            ctx.globalAlpha = 0.65 * (1 - (cycle - 20) / 150);
+            ctx.strokeStyle = COLORS.yellow;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+            ctx.restore();
+          }
+
+          attackers.forEach(([col, row]) => {
+            if (col !== 3 || row !== 0) drawPiece(col, row, 1, fade);
+          });
+          defenders.forEach(([col, row]) => drawPiece(col, row, 2, fade));
+          drawPiece(4, 4, 3, fade, 1.08);
+          drawPiece(3, eased * 3, 1, fade);
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       document.querySelectorAll('canvas[data-preview]').forEach(canvas => {
@@ -1919,6 +2060,7 @@
           if (kind === 'deep-delve') deepDelvePreview(canvas);
           if (kind === 'kvarn') kvarnPreview(canvas);
           if (kind === 'hasami') hasamiPreview(canvas);
+          if (kind === 'tablut') tablutPreview(canvas);
         });
         if (!reduce) io.observe(canvas);
       });
