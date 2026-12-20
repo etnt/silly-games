@@ -52,3 +52,9 @@ Have a go at it here: [Deep Delve](https://etnt.github.io/deep-delve/)
 The ancient strategy game of alignment and captures. Place your nine pieces, form mills, and outmaneuver a Rust and WebAssembly computer engine with three difficulty levels. Features an animated board, subtle synthesized sound, and keyboard controls.
 
 Have a go at it here: [Kvarn](https://etnt.github.io/nine-mens-morris/)
+
+## Hasami Shogi
+
+Move pieces in straight lines and capture rivals by trapping them between two of your pieces. Play classic or Dai setups against a computer opponent with three difficulty levels.
+
+Have a go at it here: [Hasami Shogi](https://etnt.github.io/hasami)
