@@ -47,6 +47,12 @@ A neon digging arcade game with changing soil layouts, inflatable enemies, and f
 
 Have a go at it here: [Deep Delve](https://etnt.github.io/deep-delve/)
 
+## Dash & Climb
+
+Run, jump, and wall climb through six compact rooms. Chain eight-way dashes, collect crystals, and retry instantly after a fall.
+
+Have a go at it here: [Dash & Climb](https://etnt.github.io/dash-and-climb)
+
 ## Kvarn — Nine Men's Morris
 
 The ancient strategy game of alignment and captures. Place your nine pieces, form mills, and outmaneuver a Rust and WebAssembly computer engine with three difficulty levels. Features an animated board, subtle synthesized sound, and keyboard controls.

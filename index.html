@@ -508,6 +508,28 @@
           </div>
         </article>
 
+        <!-- Dash & Climb -->
+        <article class="card green">
+          <div class="preview"><canvas data-preview="dash-climb"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Platformer · Precision arcade</span>
+            <h2>Dash &amp; Climb</h2>
+            <p>
+              Run, wall jump, and dash through six single-screen rooms.
+              Chain eight-way dashes, grab crystals, and reach the exit with instant retries.
+            </p>
+            <div class="controls">
+              <span style="white-space: nowrap;"><kbd>A</kbd> <kbd>D</kbd> move &nbsp;·&nbsp; <kbd>Space</kbd> jump</span>
+              <span style="white-space: nowrap;"><kbd>X</kbd> dash &nbsp;·&nbsp; <kbd>R</kbd> retry</span>
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/dash-and-climb" target="_blank" rel="noopener">
+                Play Dash &amp; Climb <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- Kvarn: Nine Men's Morris -->
         <article class="card amber">
           <div class="preview"><canvas data-preview="kvarn"></canvas></div>
@@ -1712,6 +1734,135 @@
         step();
       }
 
+      // Dash & Climb preview: a dash across spikes followed by a wall climb
+      function dashClimbPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        const { w, h } = sizeCanvas(canvas);
+        const floor = h - 24;
+        const leftWall = w * 0.67, rightWall = w * 0.86;
+        const shaftCenter = (leftWall + rightWall) / 2;
+        const mix = (a, b, t) => a + (b - a) * t;
+        let tick = 0;
+
+        function drawPlayer(x, y, alpha = 1, ghost = false) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(x, y);
+          if (!ghost) {
+            ctx.strokeStyle = '#ff6f91';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-5, -4);
+            ctx.quadraticCurveTo(-13, -8 + Math.sin(tick * 0.2) * 2, -18, -3);
+            ctx.stroke();
+          }
+          ctx.shadowColor = '#72f1c7';
+          ctx.shadowBlur = ghost ? 0 : 10;
+          ctx.fillStyle = ghost ? '#72f1c7' : '#b6ffe9';
+          ctx.beginPath();
+          ctx.roundRect(-6, -9, 12, 18, 4);
+          ctx.fill();
+          if (!ghost) {
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#10243a';
+            ctx.fillRect(-4, -5, 8, 4);
+            ctx.fillStyle = '#eafffa';
+            ctx.fillRect(1, -4, 2, 1);
+          }
+          ctx.restore();
+        }
+
+        function step() {
+          tick++;
+          const cycle = tick % 260;
+          const bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, '#0b1020');
+          bg.addColorStop(1, '#05030f');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.strokeStyle = 'rgba(114, 241, 199, .045)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = 0; x < w; x += 24) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+          for (let y = 0; y < h; y += 24) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+          ctx.stroke();
+
+          ctx.fillStyle = '#17243a';
+          ctx.fillRect(0, floor, w, h - floor);
+          ctx.fillRect(leftWall, 28, 7, floor - 98);
+          ctx.fillRect(rightWall, 28, 7, floor - 28);
+          ctx.fillStyle = '#72f1c7';
+          ctx.globalAlpha = 0.55;
+          ctx.fillRect(0, floor, w, 2);
+          ctx.fillRect(leftWall, 28, 7, 2);
+          ctx.fillRect(rightWall, 28, 7, 2);
+          ctx.globalAlpha = 1;
+
+          ctx.fillStyle = '#ff6f91';
+          ctx.shadowColor = '#ff6f91';
+          ctx.shadowBlur = 6;
+          for (let i = 0; i < 4; i++) {
+            const x = w * (0.39 + i * 0.065);
+            ctx.beginPath();
+            ctx.moveTo(x - 6, floor);
+            ctx.lineTo(x, floor - 13);
+            ctx.lineTo(x + 6, floor);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.shadowBlur = 0;
+
+          if (cycle < 96 || cycle > 180) {
+            const crystalY = h * 0.38 + Math.sin(tick * 0.06) * 4;
+            ctx.save();
+            ctx.translate(w * 0.49, crystalY);
+            ctx.rotate(tick * 0.025);
+            ctx.fillStyle = '#a9b8ff';
+            ctx.shadowColor = '#8ea7ff';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.moveTo(0, -8); ctx.lineTo(6, 0); ctx.lineTo(0, 8); ctx.lineTo(-6, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.strokeStyle = '#72f1c7';
+          ctx.shadowColor = '#72f1c7';
+          ctx.shadowBlur = 9;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(shaftCenter - 9, 15, 18, 34, 8);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          let x, y, alpha = 1, dashing = false;
+          if (cycle < 70) {
+            const t = cycle / 70;
+            x = mix(w * 0.12, w * 0.30, t);
+            y = floor - 11;
+          } else if (cycle < 130) {
+            const t = (cycle - 70) / 60;
+            x = mix(w * 0.30, shaftCenter, t);
+            y = floor - 11 - Math.sin(t * Math.PI) * 58;
+            dashing = true;
+          } else {
+            const t = (cycle - 130) / 130;
+            x = shaftCenter + Math.sin(t * Math.PI * 5) * (rightWall - leftWall) * 0.28;
+            y = mix(floor - 11, 38, Math.min(1, t * 1.15));
+            if (cycle > 245) alpha = (260 - cycle) / 15;
+          }
+          if (dashing) {
+            for (let i = 3; i > 0; i--) drawPlayer(x - i * 11, y + i * 2, 0.08 * (4 - i), true);
+          }
+          drawPlayer(x, y, alpha);
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
       // Kvarn preview: a piece completes a mill and captures an opposing man
       function kvarnPreview(canvas) {
         const ctx = canvas.getContext('2d');
@@ -2058,6 +2209,7 @@
           if (kind === 'hopwave') hopwavePreview(canvas);
           if (kind === 'neon-maze') neonMazePreview(canvas);
           if (kind === 'deep-delve') deepDelvePreview(canvas);
+          if (kind === 'dash-climb') dashClimbPreview(canvas);
           if (kind === 'kvarn') kvarnPreview(canvas);
           if (kind === 'hasami') hasamiPreview(canvas);
           if (kind === 'tablut') tablutPreview(canvas);
