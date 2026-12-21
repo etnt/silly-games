@@ -598,6 +598,29 @@
           </div>
         </article>
 
+        <!-- Nine by Nine Go -->
+        <article class="card amber">
+          <div class="preview"><canvas data-preview="go"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Strategy · 9×9 classic</span>
+            <h2>Nine by Nine</h2>
+            <p>
+              Surround territory and capture stones in this compact game of Go.
+              Play Black or White against a Rust and WebAssembly opponent at three difficulty levels.
+            </p>
+            <div class="controls">
+              <span style="white-space: nowrap;"><kbd>Mouse</kbd> to play</span>
+              <span style="white-space: nowrap;"><kbd>Tab</kbd> + <kbd>Enter</kbd> keyboard controls</span>
+              <span style="white-space: nowrap;"><kbd>P</kbd> pass</span>
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/nine-by-nine-go" target="_blank" rel="noopener">
+                Play Nine by Nine <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- Placeholder for future games -->
         <article class="card soon">
           <div class="stamp">🕹️</div>
@@ -2194,6 +2217,113 @@
         step();
       }
 
+      // Nine by Nine preview: a white stone completes a capture on a Go board
+      function goPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        const { w, h } = sizeCanvas(canvas);
+        const spacing = Math.min((w - 52) / 8, (h - 32) / 8);
+        const ox = (w - spacing * 8) / 2;
+        const oy = (h - spacing * 8) / 2;
+        const center = (col, row) => ({ x: ox + col * spacing, y: oy + row * spacing });
+        const black = [[1,1], [2,2], [2,3], [3,2], [6,6], [7,6], [6,7], [4,4]];
+        const white = [[3,3], [4,3], [3,4], [5,4], [5,5], [6,4], [1,6], [2,6]];
+        let tick = 0;
+
+        function drawStone(col, row, player, alpha = 1, scale = 1) {
+          if (alpha <= 0 || scale <= 0) return;
+          const p = center(col, row);
+          const r = spacing * 0.39 * scale;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.shadowColor = player === 1 ? 'rgba(0,0,0,.65)' : 'rgba(255,225,77,.35)';
+          ctx.shadowBlur = 7;
+          ctx.shadowOffsetY = 2;
+          const gradient = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.08, 0, 0, r);
+          if (player === 1) {
+            gradient.addColorStop(0, '#666c73');
+            gradient.addColorStop(0.35, '#252a30');
+            gradient.addColorStop(1, '#05070a');
+          } else {
+            gradient.addColorStop(0, '#ffffff');
+            gradient.addColorStop(0.55, '#f2ecdd');
+            gradient.addColorStop(1, '#b9ad94');
+          }
+          ctx.fillStyle = gradient;
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.strokeStyle = player === 1 ? 'rgba(255,255,255,.2)' : 'rgba(80,55,25,.35)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function step() {
+          tick++;
+          const cycle = tick % 300;
+          const fade = cycle > 260 ? 1 - (cycle - 260) / 40 : 1;
+          const move = cycle < 20 ? 0 : Math.min(1, (cycle - 20) / 60);
+          const eased = 1 - Math.pow(1 - move, 3);
+          const capture = cycle < 90 ? 0 : Math.min(1, (cycle - 90) / 40);
+          const bg = ctx.createRadialGradient(w / 2, h / 2, 5, w / 2, h / 2, w * 0.65);
+          bg.addColorStop(0, '#2b2116');
+          bg.addColorStop(1, '#05030f');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.save();
+          ctx.globalAlpha = fade;
+          ctx.shadowColor = 'rgba(255,165,61,.3)';
+          ctx.shadowBlur = 14;
+          const boardGradient = ctx.createLinearGradient(ox, oy, ox + spacing * 8, oy + spacing * 8);
+          boardGradient.addColorStop(0, '#e8c087');
+          boardGradient.addColorStop(1, '#b97d45');
+          ctx.fillStyle = boardGradient;
+          ctx.beginPath();
+          ctx.roundRect(ox - spacing * 0.65, oy - spacing * 0.65, spacing * 9.3, spacing * 9.3, 8);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.strokeStyle = 'rgba(65,38,15,.72)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let i = 0; i < 9; i++) {
+            ctx.moveTo(ox + i * spacing, oy);
+            ctx.lineTo(ox + i * spacing, oy + spacing * 8);
+            ctx.moveTo(ox, oy + i * spacing);
+            ctx.lineTo(ox + spacing * 8, oy + i * spacing);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(48,28,12,.8)';
+          [[2,2], [6,2], [4,4], [2,6], [6,6]].forEach(([col, row]) => {
+            const p = center(col, row);
+            ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fill();
+          });
+
+          black.forEach(([col, row]) => {
+            if (col === 4 && row === 4) {
+              drawStone(col, row, 1, (1 - capture) * fade, 1 - capture * 0.45);
+            } else {
+              drawStone(col, row, 1, fade);
+            }
+          });
+          white.forEach(([col, row]) => drawStone(col, row, 2, fade));
+          drawStone(4, -2 + eased * 7, 2, fade);
+
+          if (cycle >= 80 && cycle < 260) {
+            const p = center(4, 5);
+            ctx.globalAlpha = fade;
+            ctx.fillStyle = '#c24a35';
+            ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       document.querySelectorAll('canvas[data-preview]').forEach(canvas => {
@@ -2213,6 +2343,7 @@
           if (kind === 'kvarn') kvarnPreview(canvas);
           if (kind === 'hasami') hasamiPreview(canvas);
           if (kind === 'tablut') tablutPreview(canvas);
+          if (kind === 'go') goPreview(canvas);
         });
         if (!reduce) io.observe(canvas);
       });

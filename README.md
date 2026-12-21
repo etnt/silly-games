@@ -70,3 +70,11 @@ Have a go at it here: [Hasami Shogi](https://etnt.github.io/hasami)
 Tablut is an ancient Nordic strategy game on a 9 × 9 board. Choose the Defenders or Attackers. Play against a computer opponent with three difficulty levels. The game includes a responsive board, subtle sound effects, and keyboard controls.
 
 Play here: [Tablut](https://etnt.github.io/tablut)
+
+## Nine by Nine Go
+
+Play a compact game of Go on a 9 × 9 board. Surround territory and capture enemy stones.
+
+Challenge a Rust and WebAssembly computer opponent at three difficulty levels. The game includes Chinese area scoring, a responsive board, subtle sound effects, and keyboard controls.
+
+Play here: [Nine by Nine](https://etnt.github.io/nine-by-nine-go)
