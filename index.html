@@ -621,6 +621,28 @@
           </div>
         </article>
 
+        <!-- Know-It-All -->
+        <article class="card cyan">
+          <div class="preview"><canvas data-preview="know-it-all"></canvas></div>
+          <div class="card-body">
+            <span class="badge">Trivia · Pass &amp; play</span>
+            <h2>Know-It-All</h2>
+            <p>
+              Challenge friends and family with six trivia topics. Pick names and avatars,
+              answer questions, and race to the winning score.
+            </p>
+            <div class="controls">
+              <span style="white-space: nowrap;"><kbd>Mouse</kbd> or <kbd>Touch</kbd> to play</span>
+              <span style="white-space: nowrap;"><kbd>2–6</kbd> players or teams</span>
+            </div>
+            <div class="play">
+              <a class="btn" href="https://etnt.github.io/know-it-all" target="_blank" rel="noopener">
+                Play Know-It-All <span class="arrow">→</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
         <!-- Placeholder for future games -->
         <article class="card soon">
           <div class="stamp">🕹️</div>
@@ -2324,6 +2346,85 @@
         step();
       }
 
+      // Know-It-All preview: a neon question with the correct answer revealed
+      function knowItAllPreview(canvas) {
+        const ctx = canvas.getContext('2d');
+        const { w, h } = sizeCanvas(canvas);
+        const stars = Array.from({ length: 30 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          size: Math.random() * 1.4 + 0.4
+        }));
+        const answers = [
+          { letter: 'A', text: 'Venus', color: COLORS.cyan },
+          { letter: 'B', text: 'Mars', color: COLORS.pink },
+          { letter: 'C', text: 'Jupiter', color: COLORS.yellow },
+          { letter: 'D', text: 'Mercury', color: COLORS.green }
+        ];
+        let tick = 0;
+
+        function step() {
+          tick++;
+          const reveal = tick % 240 > 150;
+          const bg = ctx.createLinearGradient(0, 0, w, h);
+          bg.addColorStop(0, '#0f0c29');
+          bg.addColorStop(0.55, '#302b63');
+          bg.addColorStop(1, '#24243e');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          for (const star of stars) {
+            ctx.globalAlpha = 0.25 + 0.25 * Math.sin(tick * 0.03 + star.x);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(star.x, star.y, star.size, star.size);
+          }
+          ctx.globalAlpha = 1;
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = COLORS.cyan;
+          ctx.shadowColor = COLORS.cyan;
+          ctx.shadowBlur = 12;
+          ctx.font = '900 25px system-ui, sans-serif';
+          ctx.fillText('KNOW-IT-ALL', w / 2, 36);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#f4f1ff';
+          ctx.font = '700 15px system-ui, sans-serif';
+          ctx.fillText('Which planet is known as the Red Planet?', w / 2, 66);
+
+          const gap = 10;
+          const buttonW = (w - 48 - gap) / 2;
+          const buttonH = 38;
+          answers.forEach((answer, index) => {
+            const col = index % 2;
+            const row = Math.floor(index / 2);
+            const x = 24 + col * (buttonW + gap);
+            const y = 84 + row * (buttonH + gap);
+            const correct = reveal && index === 1;
+            ctx.fillStyle = correct ? 'rgba(93,255,138,.2)' : 'rgba(255,255,255,.07)';
+            ctx.strokeStyle = correct ? COLORS.green : answer.color;
+            ctx.lineWidth = correct ? 2 : 1;
+            ctx.shadowColor = correct ? COLORS.green : answer.color;
+            ctx.shadowBlur = correct ? 14 : 0;
+            ctx.beginPath();
+            ctx.roundRect(x, y, buttonW, buttonH, 9);
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f4f1ff';
+            ctx.font = '700 12px system-ui, sans-serif';
+            ctx.fillText(`${answer.letter}  ${answer.text}`, x + 12, y + 24);
+          });
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#a9a3c7';
+          ctx.font = '700 10px system-ui, sans-serif';
+          ctx.fillText('SIX TOPICS  ·  FIVE LANGUAGES  ·  ONE WINNER', w / 2, h - 12);
+          requestAnimationFrame(step);
+        }
+        step();
+      }
+
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       document.querySelectorAll('canvas[data-preview]').forEach(canvas => {
@@ -2344,6 +2445,7 @@
           if (kind === 'hasami') hasamiPreview(canvas);
           if (kind === 'tablut') tablutPreview(canvas);
           if (kind === 'go') goPreview(canvas);
+          if (kind === 'know-it-all') knowItAllPreview(canvas);
         });
         if (!reduce) io.observe(canvas);
       });
