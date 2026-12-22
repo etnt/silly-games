@@ -81,6 +81,6 @@ Play here: [Nine by Nine](https://etnt.github.io/nine-by-nine-go)
 
 ## Know-It-All
 
-A local trivia game for 2 to 6 players or teams. Choose names and avatars, answer questions from six topics, and reach the target score first. Includes five interface languages, optional on-device question translation, sound effects, and saved question history.
+A local trivia game for 2 to 6 players or teams. Choose names and avatars, answer questions from ten topics, and reach the target score first. Includes five interface languages, optional on-device question translation, sound effects, and saved question history.
 
 Play here: [Know-It-All](https://etnt.github.io/know-it-all)
